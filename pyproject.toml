@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "audit-sandbox"
+version = "0.1.0"
+description = "A privacy-preserving sandbox where an auditor interrogates a model they can't steal, using probes the developer can't see, producing results neither side can forge."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Krishita Sanjay Choksi" }]
+keywords = [
+  "ai-safety", "ai-governance", "ai-audit", "confidential-computing",
+  "trusted-execution-environment", "model-extraction", "eu-ai-act",
+  "nist-ai-rmf", "privacy-preserving-ml", "remote-attestation",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Security :: Cryptography",
+]
+dependencies = ["cryptography>=41"]
+
+[project.optional-dependencies]
+experiments = ["numpy>=1.24", "matplotlib>=3.7"]
+real-model = ["torch>=2.0", "transformers>=4.30"]
+dev = ["pytest>=7", "numpy>=1.24", "matplotlib>=3.7"]
+
+[project.urls]
+Homepage = "https://github.com/Krishita17/privacy-preserving-model-audit-sandbox"
+Issues = "https://github.com/Krishita17/privacy-preserving-model-audit-sandbox/issues"
+
+[project.scripts]
+audit-sandbox-demo = "audit_sandbox.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

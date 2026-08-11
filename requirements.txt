@@ -1,0 +1,7 @@
+# Core runtime dependency (the whole sandbox runs on just this).
+cryptography>=41
+
+# For the extraction experiment (experiments/extraction_curve.py):
+#   pip install numpy matplotlib
+# For a real Tier-2 model backend (src/audit_sandbox/models.py:HFCausalLM):
+#   pip install torch transformers

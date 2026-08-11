@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+title: >-
+  Privacy-Preserving Model Audit Sandbox: a dual-adversary protocol for
+  auditing AI models you can't steal, with probes the developer can't see
+message: If you use this software or its ideas, please cite it.
+type: software
+authors:
+  - given-names: Krishita Sanjay
+    family-names: Choksi
+repository-code: >-
+  https://github.com/Krishita17/privacy-preserving-model-audit-sandbox
+abstract: >-
+  A sandbox for auditing AI models under a dual-adversary threat model, where
+  both the model developer and the auditor are treated as adversaries. It
+  simultaneously provides four properties—weight confidentiality, probe
+  confidentiality, result integrity, and model authenticity (anti-swap)—by
+  combining trusted execution environments, remote attestation, weight
+  commitments, a query governor, and a hash-chained dual-signed transcript. It
+  also quantifies the tension between audit utility and model-extraction risk.
+keywords:
+  - ai-safety
+  - ai-governance
+  - ai-audit
+  - confidential-computing
+  - trusted-execution-environment
+  - model-extraction
+  - eu-ai-act
+  - nist-ai-rmf
+license: Apache-2.0
+version: 0.1.0
+date-released: "2026-08-11"

@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# Test / tooling
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Generated outputs (regenerate with `make experiment` / the example scripts)
+experiments/out/
+examples/out/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
