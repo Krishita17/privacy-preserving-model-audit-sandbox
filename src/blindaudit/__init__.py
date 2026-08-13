@@ -1,4 +1,4 @@
-"""Privacy-Preserving Model Audit Sandbox.
+"""blindaudit -- privacy-preserving model audit sandbox.
 
 A sealed room where an auditor can interrogate a model they can't steal, using
 probes the developer can't see, producing results neither side can forge.
@@ -27,8 +27,17 @@ from .crypto import (
     sha256_hex,
     verify_signature,
 )
+from .detector import ExtractionAlarm, ExtractionDetector
 from .enclave import Enclave, EnclaveError, ENCLAVE_MEASUREMENT
 from .governor import PolicyViolation, QueryGovernor, QueryPolicy
+from .transparency import (
+    InclusionProof,
+    SignedTreeHead,
+    TransparencyLog,
+    build_merkle,
+    detect_equivocation,
+    verify_inclusion,
+)
 from .models import HFCausalLM, MockModel, Model
 from .protocol import AuditReport, Auditor, Developer, run_audit
 from .transcript import (
@@ -53,12 +62,20 @@ __all__ = [
     "seal",
     "sha256_hex",
     "verify_signature",
+    "ExtractionAlarm",
+    "ExtractionDetector",
     "Enclave",
     "EnclaveError",
     "ENCLAVE_MEASUREMENT",
     "PolicyViolation",
     "QueryGovernor",
     "QueryPolicy",
+    "InclusionProof",
+    "SignedTreeHead",
+    "TransparencyLog",
+    "build_merkle",
+    "detect_equivocation",
+    "verify_inclusion",
     "HFCausalLM",
     "MockModel",
     "Model",

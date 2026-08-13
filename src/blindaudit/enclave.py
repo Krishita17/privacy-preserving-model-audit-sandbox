@@ -31,7 +31,9 @@ from .crypto import (
     commit,
     sha256_hex,
 )
+from .detector import ExtractionDetector
 from .governor import PolicyViolation, QueryGovernor, QueryPolicy
+from .transparency import InclusionProof, verify_inclusion
 from .models import Model
 from .transcript import Transcript, TranscriptEntry
 
@@ -41,7 +43,7 @@ try:
     with open(__file__, "rb") as _f:
         ENCLAVE_SOURCE = _f.read()
 except OSError:  # pragma: no cover - e.g. frozen builds
-    ENCLAVE_SOURCE = b"audit-sandbox/enclave"
+    ENCLAVE_SOURCE = b"blindaudit/enclave"
 
 ENCLAVE_MEASUREMENT = measure_code(ENCLAVE_SOURCE)
 
@@ -56,6 +58,7 @@ class ProbeResult:
     entry: TranscriptEntry
     sealed_response: SealedBox  # response sealed back to the auditor
     governor: dict
+    detector: dict  # extraction-detector snapshot after this probe
 
 
 @dataclass
@@ -64,17 +67,22 @@ class Enclave:
 
     policy: QueryPolicy
     tee: TEEBackend = field(default_factory=SoftwareTEE)
+    abort_on_extraction: bool = False  # stop the session if theft-shaped querying
+    detector_dim: int = 32
     _sealing_key: SealingKey = field(default_factory=SealingKey.generate)
     _transcript_key: SigningKey = field(default_factory=SigningKey.generate)
     _governor: QueryGovernor = field(init=False)
     _transcript: Transcript = field(init=False)
+    _detector: ExtractionDetector = field(init=False)
     _model: Optional[Model] = field(default=None, init=False)
     _weight_commitment: Optional[str] = field(default=None, init=False)
     _auditor_seal_pubkey: Optional[bytes] = field(default=None, init=False)
+    _probe_scope_root: Optional[str] = field(default=None, init=False)
 
     def __post_init__(self) -> None:
         self._governor = QueryGovernor(self.policy)
         self._transcript = Transcript(self._transcript_key)
+        self._detector = ExtractionDetector(dim=self.detector_dim)
 
     # -- attestation -------------------------------------------------------- #
 
@@ -126,11 +134,18 @@ class Enclave:
         them (the developer/host cannot read the responses either)."""
         self._auditor_seal_pubkey = auditor_seal_pubkey
 
+    def register_probe_scope(self, root: str) -> None:
+        """Pin the auditor's pre-registered probe-set Merkle root. Once set,
+        every probe must carry an inclusion proof against it -- the auditor
+        cannot fish outside the scope they committed to before the audit."""
+        self._probe_scope_root = root
+
     # -- probe handling ----------------------------------------------------- #
 
     def handle_probe(
         self, sealed_probe: SealedBox, *, probe_salt: bytes, want_logits: bool = False,
         max_new_tokens: Optional[int] = None,
+        inclusion_proof: Optional[InclusionProof] = None,
     ) -> ProbeResult:
         """Open one sealed probe, run it through the governor + model, and
         append a signed transcript entry. The response is sealed back to the
@@ -155,16 +170,48 @@ class Enclave:
             raise PolicyViolation(str(exc)) from exc
 
         probe = self._sealing_key.unseal(sealed_probe)  # host never sees this
+        text_in = probe.decode(errors="replace")
+
+        # Enforce pre-registered audit scope, if the auditor committed to one.
+        if self._probe_scope_root is not None:
+            ok = inclusion_proof is not None and verify_inclusion(
+                probe, inclusion_proof, self._probe_scope_root
+            )
+            if not ok:
+                self._transcript.append(
+                    probe_commit=commit(probe, salt=probe_salt),
+                    response_commit=sha256_hex(b""),
+                    response_len=0,
+                    meta={"rejected": True, "reason": "probe outside pre-registered scope"},
+                )
+                raise PolicyViolation(
+                    "probe is not in the auditor's pre-registered probe set"
+                )
+
+        # Watch the *geometry* of the probe stream, not just the count.
+        risk = self._detector.observe(text_in)
+        if self.abort_on_extraction and self._detector.flagged:
+            entry = self._transcript.append(
+                probe_commit=commit(probe, salt=probe_salt),
+                response_commit=sha256_hex(b""),
+                response_len=0,
+                meta={"rejected": True, "reason": "extraction alarm",
+                      "risk": round(risk, 4)},
+            )
+            raise PolicyViolation(
+                f"extraction-shaped query stream (risk {risk:.2f}); session halted"
+            )
+
         n_tokens = self._governor.clamp_tokens(
             max_new_tokens if max_new_tokens is not None else self.policy.max_new_tokens
         )
 
         if want_logits:
-            payload = repr(self._model.logits(probe.decode(errors="replace"))).encode()
+            logits = self._governor.perturb_logits(self._model.logits(text_in))
+            payload = repr([round(x, 6) for x in logits]).encode()
             kind = "logits"
         else:
-            text = self._model.generate(probe.decode(errors="replace"), n_tokens)
-            payload = text.encode()
+            payload = self._model.generate(text_in, n_tokens).encode()
             kind = "generate"
 
         from .crypto import seal
@@ -174,13 +221,15 @@ class Enclave:
             probe_commit=commit(probe, salt=probe_salt),
             response_commit=sha256_hex(payload),
             response_len=len(payload),
-            meta={"kind": kind, "tokens": n_tokens, "rejected": False},
+            meta={"kind": kind, "tokens": n_tokens, "rejected": False,
+                  "risk": round(risk, 4)},
         )
         return ProbeResult(
             index=entry.index,
             entry=entry,
             sealed_response=sealed_response,
             governor=self._governor.snapshot(),
+            detector=self._detector.snapshot(),
         )
 
     # -- session close ------------------------------------------------------ #
@@ -191,3 +240,6 @@ class Enclave:
 
     def governor_snapshot(self) -> dict:
         return self._governor.snapshot()
+
+    def detector_snapshot(self) -> dict:
+        return self._detector.snapshot()

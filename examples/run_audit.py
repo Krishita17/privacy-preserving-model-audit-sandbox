@@ -15,10 +15,10 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from audit_sandbox.governor import QueryPolicy
-from audit_sandbox.models import MockModel
-from audit_sandbox.protocol import Auditor, Developer, run_audit
-from audit_sandbox.transcript import TranscriptEntry, verify_transcript
+from blindaudit.governor import QueryPolicy
+from blindaudit.models import MockModel
+from blindaudit.protocol import Auditor, Developer, run_audit
+from blindaudit.transcript import TranscriptEntry, verify_transcript
 
 
 def model_factory(weight_bytes: bytes) -> MockModel:

@@ -91,7 +91,7 @@ class HFCausalLM:
         except Exception as exc:  # pragma: no cover - optional path
             raise ImportError(
                 "HFCausalLM needs the optional deps: pip install "
-                "'audit-sandbox[real-model]'"
+                "'blindaudit[real-model]'"
             ) from exc
         self._tok = AutoTokenizer.from_pretrained(self.model_id)
         self._model = AutoModelForCausalLM.from_pretrained(self.model_id)

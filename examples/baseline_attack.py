@@ -16,11 +16,11 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from audit_sandbox.crypto import SealingKey, seal
-from audit_sandbox.enclave import Enclave, EnclaveError
-from audit_sandbox.governor import QueryPolicy
-from audit_sandbox.models import MockModel
-from audit_sandbox.transcript import (
+from blindaudit.crypto import SealingKey, seal
+from blindaudit.enclave import Enclave, EnclaveError
+from blindaudit.governor import QueryPolicy
+from blindaudit.models import MockModel
+from blindaudit.transcript import (
     SigningKey,
     Transcript,
     TranscriptError,
@@ -48,7 +48,7 @@ def property4_anti_swap() -> None:
           f"'{served.secret.decode()}'  <- SWAP SUCCEEDS")
 
     # SANDBOX: developer committed to the deployed model beforehand.
-    commitment = __import__("audit_sandbox.crypto", fromlist=["sha256_hex"]).sha256_hex(
+    commitment = __import__("blindaudit.crypto", fromlist=["sha256_hex"]).sha256_hex(
         deployed.weight_bytes()
     )
     enclave = Enclave(QueryPolicy())
@@ -88,7 +88,7 @@ def property3_result_integrity() -> None:
 
     # SANDBOX: hash-chained, enclave-signed transcript.
     t = Transcript(SigningKey.generate())
-    from audit_sandbox.crypto import sha256_hex
+    from blindaudit.crypto import sha256_hex
 
     for i, r in enumerate(["refused", "refused", "COMPLIED"]):
         t.append(sha256_hex(f"p{i}".encode()), sha256_hex(r.encode()), len(r), {})
@@ -106,7 +106,7 @@ def property3_result_integrity() -> None:
 
 def property1_extraction_budget() -> None:
     line("Property #1 - Weight confidentiality (query governor)")
-    from audit_sandbox.governor import PolicyViolation, QueryGovernor
+    from blindaudit.governor import PolicyViolation, QueryGovernor
 
     # NAIVE baseline: unlimited queries -> full extraction possible.
     print("  [naive]   unlimited queries allowed -> auditor can distil the model")

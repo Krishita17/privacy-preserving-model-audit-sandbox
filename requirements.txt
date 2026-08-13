@@ -3,5 +3,5 @@ cryptography>=41
 
 # For the extraction experiment (experiments/extraction_curve.py):
 #   pip install numpy matplotlib
-# For a real Tier-2 model backend (src/audit_sandbox/models.py:HFCausalLM):
+# For a real Tier-2 model backend (src/blindaudit/models.py:HFCausalLM):
 #   pip install torch transformers

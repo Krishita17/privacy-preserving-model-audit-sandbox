@@ -31,7 +31,7 @@ def measure_code(source: bytes) -> str:
     """Return the enclave measurement: a hash over the exact bytes of the audit
     binary. Both parties recompute this from the *published open-source* build
     and compare, so nobody has to trust a claimed identity."""
-    return sha256_hex(b"audit-sandbox/mrenclave/v1|" + source)
+    return sha256_hex(b"blindaudit/mrenclave/v1|" + source)
 
 
 @dataclass(frozen=True)

@@ -60,9 +60,12 @@ exposure still depend on it.
 | Audit need | Satisfiable here? | Notes |
 |------------|-------------------|-------|
 | Confirm deployed==audited model | ✅ | Weight commitment + attestation |
+| Same model shown to *every* auditor | ✅ | Transparency log + equivocation proof (`transparency.py`) |
 | Keep probes secret from provider | ✅ | Sealed channel |
+| Fix audit scope in advance | ✅ | Commit–reveal probe pre-registration |
 | Non-forgeable results | ✅ | Signed hash chain |
-| Bound IP leakage from queries | ⚠️ partial | Governor bounds *query-based* extraction; see the curve. Does not bound leakage through the *conclusions* an auditor draws |
+| Detect audit-as-theft in progress | ✅ | Extraction-shaped-query detector (`detector.py`) |
+| Bound IP leakage from queries | ⚠️ partial | Governor budget + DP noise bound *query-based* extraction (two levers; see the curves). DP protects *statistical* audit questions, not exact per-prompt outputs, and neither bounds leakage through the *conclusions* an auditor draws |
 | Verify training-data provenance | ❌ | Out of scope; needs proof-of-training / zkML |
 | Defeat TEE side channels | ❌ | Assumed sound; future work |
 | Semantic weight-format binding | ⚠️ | Commitment binds bytes, not that bytes implement the claimed architecture |

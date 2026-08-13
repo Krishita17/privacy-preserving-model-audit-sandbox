@@ -29,13 +29,15 @@
 
 | Module | Role | Property |
 |--------|------|----------|
-| [`crypto.py`](../src/audit_sandbox/crypto.py) | hash/commit, Ed25519 sign, X25519+AES-GCM seal | all |
-| [`attestation.py`](../src/audit_sandbox/attestation.py) | quote generation + dual verification; `TEEBackend` plug-point | #4 |
-| [`enclave.py`](../src/audit_sandbox/enclave.py) | the sealed room: load, decrypt, run, record | all |
-| [`governor.py`](../src/audit_sandbox/governor.py) | query budget / rate / token / logit policy | #1 |
-| [`transcript.py`](../src/audit_sandbox/transcript.py) | hash-chained, signed, dual-countersigned log | #3 |
-| [`models.py`](../src/audit_sandbox/models.py) | `MockModel` (default) + `HFCausalLM` (Tier-2) | — |
-| [`protocol.py`](../src/audit_sandbox/protocol.py) | orchestrates a full session | all |
+| [`crypto.py`](../src/blindaudit/crypto.py) | hash/commit, Ed25519 sign, X25519+AES-GCM seal | all |
+| [`attestation.py`](../src/blindaudit/attestation.py) | quote generation + dual verification; `TEEBackend` plug-point | #4 |
+| [`enclave.py`](../src/blindaudit/enclave.py) | the sealed room: load, decrypt, run, record | all |
+| [`governor.py`](../src/blindaudit/governor.py) | query budget / rate / token / logit policy + DP noise knob | #1 |
+| [`detector.py`](../src/blindaudit/detector.py) | in-enclave extraction-shaped-query detector (subspace-rank monitor) | #1 |
+| [`transparency.py`](../src/blindaudit/transparency.py) | Merkle transparency log, non-equivocation, probe pre-registration | #4 |
+| [`transcript.py`](../src/blindaudit/transcript.py) | hash-chained, signed, dual-countersigned log | #3 |
+| [`models.py`](../src/blindaudit/models.py) | `MockModel` (default) + `HFCausalLM` (Tier-2) | — |
+| [`protocol.py`](../src/blindaudit/protocol.py) | orchestrates a full session | all |
 
 ## Implementation tiers
 

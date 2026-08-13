@@ -164,5 +164,5 @@ def _derive_key(shared_secret: bytes, context: bytes) -> bytes:
         algorithm=hashes.SHA256(),
         length=32,
         salt=None,
-        info=b"audit-sandbox/seal/v1|" + context,
+        info=b"blindaudit/seal/v1|" + context,
     ).derive(shared_secret)

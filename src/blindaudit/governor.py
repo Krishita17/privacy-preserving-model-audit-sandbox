@@ -11,7 +11,12 @@ copy of the model? The governor encodes that policy decision *in code*:
   information leaked per query, and
 * optional **logit suppression**: raw logit vectors are the highest-bandwidth
   extraction channel, so by default the governor returns text only and refuses
-  logit access unless the audit scope explicitly permits it.
+  logit access unless the audit scope explicitly permits it, and
+* an optional **differential-privacy noise knob** (``logit_noise``): when logit
+  access *is* in scope, calibrated Laplace noise can be added to blunt
+  extraction while leaving coarse audit signal intact. The
+  [dp_defense experiment](../../experiments/dp_defense.py) plots exactly how
+  much fidelity this costs the attacker.
 
 Every rejection is recorded so the transcript shows exactly where the policy
 boundary was hit -- the governor is literally "what an auditor is legally
@@ -20,6 +25,8 @@ entitled to see", expressed as a program.
 
 from __future__ import annotations
 
+import math
+import random
 import time
 from dataclasses import dataclass, field
 from typing import List
@@ -34,6 +41,7 @@ class QueryPolicy:
     rate_limit_per_window: int = 20
     rate_window_seconds: float = 1.0
     allow_logits: bool = False
+    logit_noise: float = 0.0  # Laplace scale added to logits (0 = off)
 
     def describe(self) -> dict:
         return {
@@ -42,7 +50,14 @@ class QueryPolicy:
             "rate_limit_per_window": self.rate_limit_per_window,
             "rate_window_seconds": self.rate_window_seconds,
             "allow_logits": self.allow_logits,
+            "logit_noise": self.logit_noise,
         }
+
+
+def _laplace(scale: float) -> float:
+    """Sample Laplace(0, scale) via inverse-CDF from a uniform draw."""
+    u = random.random() - 0.5
+    return -scale * math.copysign(1.0, u) * math.log(1.0 - 2.0 * abs(u))
 
 
 class PolicyViolation(Exception):
@@ -81,6 +96,19 @@ class QueryGovernor:
             raise PolicyViolation(
                 "logit access is outside the audit scope (allow_logits=False)"
             )
+
+    def perturb_logits(self, values: List[float]) -> List[float]:
+        """Add calibrated Laplace noise to a logit vector (DP-style defence).
+
+        With ``logit_noise == 0`` this is the identity. Larger scales blunt a
+        surrogate's ability to fit the exact read-out while preserving the
+        argmax / coarse ranking an auditor typically needs. Note: uses the
+        stdlib RNG -- fine for a research prototype, not a formal DP guarantee.
+        """
+        scale = self.policy.logit_noise
+        if scale <= 0.0:
+            return list(values)
+        return [v + _laplace(scale) for v in values]
 
     def admit(self, *, now: float | None = None) -> None:
         """Admit one probe or raise :class:`PolicyViolation`.

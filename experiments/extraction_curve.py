@@ -47,7 +47,7 @@ OUT = os.path.join(HERE, "out")
 # Make the package importable when run directly from a checkout.
 sys.path.insert(0, os.path.join(HERE, "..", "src"))
 
-from audit_sandbox.governor import PolicyViolation, QueryGovernor, QueryPolicy  # noqa: E402
+from blindaudit.governor import PolicyViolation, QueryGovernor, QueryPolicy  # noqa: E402
 
 
 D = 64          # teacher parameter dimension (proxy for "model size")

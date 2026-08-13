@@ -2,8 +2,8 @@ import dataclasses
 
 import pytest
 
-from audit_sandbox.crypto import SigningKey, sha256_hex
-from audit_sandbox.transcript import (
+from blindaudit.crypto import SigningKey, sha256_hex
+from blindaudit.transcript import (
     Transcript,
     TranscriptError,
     verify_transcript,

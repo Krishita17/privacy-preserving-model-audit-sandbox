@@ -17,7 +17,7 @@ All 25 tests should pass. The whole core runs on a single dependency
 
 ## Ground rules
 
-- Keep [`src/audit_sandbox/crypto.py`](src/audit_sandbox/crypto.py) small and
+- Keep [`src/blindaudit/crypto.py`](src/blindaudit/crypto.py) small and
   boring. The security of the sandbox rests on it.
 - Every new property or attack should come with a test in `tests/` and, ideally,
   a demonstration in `examples/baseline_attack.py`.

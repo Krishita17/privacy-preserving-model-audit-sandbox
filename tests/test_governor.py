@@ -1,6 +1,6 @@
 import pytest
 
-from audit_sandbox.governor import PolicyViolation, QueryGovernor, QueryPolicy
+from blindaudit.governor import PolicyViolation, QueryGovernor, QueryPolicy
 
 
 def test_query_budget_enforced():
@@ -49,3 +49,21 @@ def test_token_clamp():
     assert g.clamp_tokens(1000) == 16
     assert g.clamp_tokens(4) == 4
     assert g.clamp_tokens(0) == 1
+
+
+def test_logit_noise_off_is_identity():
+    g = QueryGovernor(QueryPolicy(logit_noise=0.0))
+    vals = [0.1, 0.2, 0.3]
+    assert g.perturb_logits(vals) == vals
+
+
+def test_logit_noise_perturbs_and_stays_finite():
+    import math
+
+    g = QueryGovernor(QueryPolicy(logit_noise=0.5))
+    vals = [0.0] * 200
+    noised = g.perturb_logits(vals)
+    assert noised != vals
+    assert all(math.isfinite(x) for x in noised)
+    # Zero-mean noise: the average stays near 0 over many samples.
+    assert abs(sum(noised) / len(noised)) < 0.3

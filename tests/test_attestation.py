@@ -1,6 +1,6 @@
 import pytest
 
-from audit_sandbox.attestation import (
+from blindaudit.attestation import (
     AttestationError,
     SoftwareTEE,
     measure_code,

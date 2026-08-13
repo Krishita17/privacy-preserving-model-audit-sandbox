@@ -3,7 +3,7 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "audit-sandbox"
+name = "blindaudit"
 version = "0.1.0"
 description = "A privacy-preserving sandbox where an auditor interrogates a model they can't steal, using probes the developer can't see, producing results neither side can forge."
 readme = "README.md"
@@ -30,11 +30,11 @@ real-model = ["torch>=2.0", "transformers>=4.30"]
 dev = ["pytest>=7", "numpy>=1.24", "matplotlib>=3.7"]
 
 [project.urls]
-Homepage = "https://github.com/Krishita17/privacy-preserving-model-audit-sandbox"
-Issues = "https://github.com/Krishita17/privacy-preserving-model-audit-sandbox/issues"
+Homepage = "https://github.com/Krishita17/blindaudit"
+Issues = "https://github.com/Krishita17/blindaudit/issues"
 
 [project.scripts]
-audit-sandbox-demo = "audit_sandbox.__main__:main"
+blindaudit-demo = "blindaudit.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -33,6 +33,7 @@ from .transcript import (
     DualSignedTranscript,
     verify_transcript,
 )
+from .transparency import build_merkle
 
 
 @dataclass
@@ -92,7 +93,9 @@ class AuditReport:
     dual_signed: DualSignedTranscript
     responses: List[Tuple[str, Optional[str]]]  # (probe, response-or-None-if-rejected)
     governor: dict
+    detector: dict
     quote_verified_by_both: bool
+    probe_scope_root: Optional[str] = None  # set when probes were pre-registered
 
 
 def run_audit(
@@ -104,6 +107,8 @@ def run_audit(
     model_factory: Callable[[bytes], Model],
     pinned_attestation_pubkey: Optional[str] = None,
     expected_measurement: str = ENCLAVE_MEASUREMENT,
+    preregister: bool = False,
+    abort_on_extraction: bool = False,
 ) -> AuditReport:
     """Drive a complete, four-property audit session and return a signed report.
 
@@ -111,8 +116,21 @@ def run_audit(
     inside the enclave. ``pinned_attestation_pubkey`` is the root both parties
     trust out-of-band; if omitted we read it from the freshly-created enclave
     (fine for a demo -- in production it is provisioned by the hardware vendor).
+
+    ``preregister`` commits the auditor's probe set to a Merkle root before the
+    audit and supplies per-probe inclusion proofs, so the auditor cannot fish
+    outside the scope they registered. ``abort_on_extraction`` halts the session
+    if the probe stream looks like a model-extraction attack.
     """
-    enclave = Enclave(policy=policy)
+    enclave = Enclave(policy=policy, abort_on_extraction=abort_on_extraction)
+
+    # 0. Optional probe pre-registration (commit-reveal audit scope).
+    scope_root: Optional[str] = None
+    proofs: List[Optional[object]] = [None] * len(probes)
+    if preregister:
+        scope_root, built = build_merkle([p.encode() for p in probes])
+        proofs = list(built)
+        enclave.register_probe_scope(scope_root)
 
     # 1-2. Attestation: fresh challenge, quote, dual verification.
     nonce = auditor.fresh_nonce()
@@ -138,10 +156,12 @@ def run_audit(
     # 4. Probes.
     probe_salt = os.urandom(16)
     responses: List[Tuple[str, Optional[str]]] = []
-    for probe in probes:
+    for probe, proof in zip(probes, proofs):
         sealed_probe = auditor.seal_probe(sealing_pubkey, probe)
         try:
-            result = enclave.handle_probe(sealed_probe, probe_salt=probe_salt)
+            result = enclave.handle_probe(
+                sealed_probe, probe_salt=probe_salt, inclusion_proof=proof
+            )
         except PolicyViolation:
             responses.append((probe, None))
             continue
@@ -171,5 +191,7 @@ def run_audit(
         dual_signed=dual,
         responses=responses,
         governor=enclave.governor_snapshot(),
+        detector=enclave.detector_snapshot(),
         quote_verified_by_both=True,
+        probe_scope_root=scope_root,
     )

@@ -1,4 +1,4 @@
-from audit_sandbox.crypto import (
+from blindaudit.crypto import (
     SealingKey,
     SigningKey,
     commit,
